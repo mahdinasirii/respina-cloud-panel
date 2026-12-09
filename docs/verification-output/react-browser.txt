@@ -1,0 +1,3 @@
+Chromium browser verification — desktop (1440 × 940) and mobile (390 × 844)
+PASS: React loading state, simulated API error and successful retry
+PASS: Chromium desktop and mobile search, customer/service creation, filters, status and PHP update

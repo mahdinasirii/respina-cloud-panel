@@ -1,0 +1,42 @@
+HTTP integration — Nginx, Django, PostgreSQL, PHP and Go
+PASS: GET /api/session/ -> 200 (actual 200)
+PASS: POST /api/session/ -> 200 (actual 200)
+PASS: operator session
+PASS: GET /api/summary/ -> 200 (actual 200)
+PASS: summary returns service counts
+PASS: GET /api/customers/?q=arman%40example.test -> 200 (actual 200)
+PASS: GET /api/customers/?q=negar%40example.test -> 200 (actual 200)
+PASS: GET /api/customers/1/services/ -> 200 (actual 200)
+PASS: Go /health -> 200
+PASS: Go process liveness JSON
+PASS: Go /health?service_id=2 -> 200
+PASS: Go reads the original database status
+PASS: Go /health?service_id=invalid -> 400
+PASS: Go /health?service_id=9223372036854775807 -> 404
+PASS: GET /legacy/?customer_id=bad -> 400 (actual 400)
+PASS: PATCH /api/customers/2/services/2/status/ -> 404 (actual 404)
+PASS: PATCH /api/customers/1/services/2/status/ -> 200 (actual 200)
+PASS: Go /health?service_id=2 -> 200
+PASS: Go sees the Django update
+PASS: GET /legacy/?customer_id=1 -> 200 (actual 200)
+PASS: PHP renders an operator form protected by CSRF
+PASS: POST /legacy/?customer_id=1 -> 403 (actual 403)
+PASS: Go /health?service_id=2 -> 200
+PASS: rejected PHP request leaves database unchanged
+PASS: POST /legacy/?customer_id=1 -> 200 (actual 200)
+PASS: Go /health?service_id=2 -> 200
+PASS: Go sees the PHP update
+PASS: PATCH /api/customers/1/services/2/status/ -> 200 (actual 200)
+PASS: GET /api/session/ -> 200 (actual 200)
+PASS: POST /api/session/ -> 200 (actual 200)
+PASS: customer read-only session
+PASS: GET /api/customers/ -> 200 (actual 200)
+PASS: one visible customer
+PASS: GET /api/customers/2/ -> 404 (actual 404)
+PASS: GET /legacy/?customer_id=2 -> 404 (actual 404)
+PASS: GET /legacy/?customer_id=1 -> 200 (actual 200)
+PASS: PHP shows no write action to a customer
+PASS: PATCH /api/customers/1/services/2/status/ -> 403 (actual 403)
+PASS: POST /legacy/?customer_id=1 -> 403 (actual 403)
+PASS: gateway, Django, PHP, Go and data isolation
+PASS: Go SQL role cannot read customer email

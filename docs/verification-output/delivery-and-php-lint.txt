@@ -1,0 +1,7 @@
+$ php -l php/index.php
+No syntax errors detected in php/index.php
+
+$ docker compose --env-file <generated-demo-env> config --quiet
+PASS: Docker Compose configuration is valid
+.env
+PASS: .env is ignored and is not tracked by Git

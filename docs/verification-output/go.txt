@@ -1,0 +1,30 @@
+$ go test -race -count=1 -v ./...
+=== RUN   TestHealth
+=== RUN   TestHealth/liveness
+=== RUN   TestHealth/active
+=== RUN   TestHealth/suspended
+=== RUN   TestHealth/empty
+=== RUN   TestHealth/text
+=== RUN   TestHealth/zero
+=== RUN   TestHealth/negative
+=== RUN   TestHealth/multiple
+=== RUN   TestHealth/overflow
+=== RUN   TestHealth/not_found
+=== RUN   TestHealth/offline
+2026/12/09 19:01:14 service state lookup failed: database offline
+--- PASS: TestHealth (0.00s)
+    --- PASS: TestHealth/liveness (0.00s)
+    --- PASS: TestHealth/active (0.00s)
+    --- PASS: TestHealth/suspended (0.00s)
+    --- PASS: TestHealth/empty (0.00s)
+    --- PASS: TestHealth/text (0.00s)
+    --- PASS: TestHealth/zero (0.00s)
+    --- PASS: TestHealth/negative (0.00s)
+    --- PASS: TestHealth/multiple (0.00s)
+    --- PASS: TestHealth/overflow (0.00s)
+    --- PASS: TestHealth/not_found (0.00s)
+    --- PASS: TestHealth/offline (0.00s)
+=== RUN   TestRejectsPost
+--- PASS: TestRejectsPost (0.00s)
+PASS
+ok  	respina.local/service-health	1.019s
