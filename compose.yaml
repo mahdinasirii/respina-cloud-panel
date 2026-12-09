@@ -71,7 +71,7 @@ services:
       frontend:
         condition: service_started
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO /dev/null http://localhost/ && wget -qO /dev/null http://localhost/api/ready/"]
+      test: ["CMD-SHELL", "wget -T 2 -O /dev/null http://127.0.0.1/ && wget -T 2 -O /dev/null http://127.0.0.1/api/ready/"]
       interval: 3s
       timeout: 4s
       retries: 20
