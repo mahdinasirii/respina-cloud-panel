@@ -85,8 +85,8 @@ export function CustomerDetail({ id, operator, csrf, notify }: PanelProps & { id
     <dl className="contact-strip"><div><dt>ایمیل</dt><dd><bdi>{customer.data.email}</bdi></dd></div><div><dt>شماره تماس</dt><dd><bdi>{customer.data.phone}</bdi></dd></div><div><dt>تاریخ ثبت</dt><dd>{date(customer.data.created_at)}</dd></div></dl>
     <section className="panel">
       <header className="panel-heading"><h2>سرویس‌های ابری</h2><div className="filters">
-        <label><span className="sr-only">وضعیت سرویس</span><select value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option value="">همه وضعیت‌ها</option>{Object.entries(statuses).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
-        <label><span className="sr-only">نوع سرویس</span><select value={type} onChange={event => { setType(event.target.value); setPage(1) }}><option value="">همه نوع‌ها</option>{Object.entries(serviceTypes).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+        <select aria-label="وضعیت سرویس" value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option value="">همه وضعیت‌ها</option>{Object.entries(statuses).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select>
+        <select aria-label="نوع سرویس" value={type} onChange={event => { setType(event.target.value); setPage(1) }}><option value="">همه نوع‌ها</option>{Object.entries(serviceTypes).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select>
         {(status || type) && <button className="button secondary" onClick={() => { setStatus(''); setType(''); setPage(1) }}>پاک‌کردن</button>}
       </div></header>
       {services.error ? <ErrorState text={services.error} retry={services.refresh} />

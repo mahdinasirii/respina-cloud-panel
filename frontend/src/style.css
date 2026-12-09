@@ -49,6 +49,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .search,.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 input,select{min-height:42px;border:1px solid #c6d3e2;border-radius:9px;background:#fff;color:#172943;padding:.45rem .68rem;width:100%}
 .search input{width:min(100%,225px)}
+.filters select{width:auto;max-width:100%}
 .responsive-table{overflow-x:auto}
 table{border-collapse:collapse;width:100%;text-align:start;font-size:.83rem}
 th,td{text-align:start;padding:13px 18px;border-bottom:1px solid #e9eef5;overflow-wrap:anywhere}
