@@ -22,12 +22,11 @@
 		max_size 32KB
 	}
 
-	@internal path /api/ready /api/ready/
-	respond @internal 404
-
 	redir /legacy /legacy/?{query} 308
 
 	handle /api/* {
+		@internal path /api/ready /api/ready/
+		respond @internal 404
 		reverse_proxy backend:8000 {
 			header_up X-Forwarded-For {remote_host}
 			header_up X-Forwarded-Proto https
