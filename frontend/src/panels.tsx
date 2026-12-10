@@ -12,12 +12,12 @@ type PanelProps = { operator: boolean; csrf: string; notify: (text: string) => v
 const date = (value: string) => localDate.format(new Date(value))
 const customerPath = (id: number) => '/api/customers/' + id + '/'
 
-export function Customers({ operator, csrf, notify, open, overview }: PanelProps & { open: (id: number) => void; overview: boolean }) {
+export function Customers({ csrf, notify, open, overview }: PanelProps & { open: (id: number) => void; overview: boolean }) {
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [create, setCreate] = useState(false)
-  const params = new URLSearchParams({ page: String(page), q: query })
+  const params = new URLSearchParams(overview ? { page_size: '6' } : { page: String(page), q: query })
   const customers = useRemote<Page<Customer>>('/api/customers/?' + params)
   function searchCustomers(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -26,13 +26,13 @@ export function Customers({ operator, csrf, notify, open, overview }: PanelProps
   }
   return <>
     <header className="page-heading">
-      <div><h1>{overview ? 'نمای کلی' : operator ? 'مشتریان' : 'پرونده من'}</h1><p>{overview ? 'تعداد مشتریان و وضعیت سرویس‌های ثبت‌شده' : operator ? 'مشتریان ثبت‌شده و سرویس‌های هر پرونده' : 'اطلاعات حساب و سرویس‌های شما'}</p></div>
-      {operator && <button className="button primary" onClick={() => setCreate(true)}><Plus size={18} /> مشتری جدید</button>}
+      <div><h1>{overview ? 'نمای کلی' : 'مشتریان'}</h1></div>
+      <button className="button primary" onClick={() => setCreate(true)}><Plus size={18} /> ثبت مشتری</button>
     </header>
-    {overview && <Overview />}
+    <div className={overview ? 'overview-layout' : undefined}>
     <section className="panel" aria-labelledby="customers-title">
-      <header className="panel-heading"><div className="panel-title"><span className="section-icon"><Users size={19} /></span><h2 id="customers-title">{overview ? 'مشتریان اخیر' : operator ? 'فهرست مشتریان' : 'حساب مشتری'}</h2></div>
-        {operator && <form className="search" onSubmit={searchCustomers}>
+      <header className="panel-heading"><div className="panel-title"><span className="section-icon"><Users size={19} /></span><h2 id="customers-title">{overview ? 'مشتریان اخیر' : 'فهرست مشتریان'}</h2></div>
+        {overview ? <a className="button text-button" href="#/customers">مشاهده همه <ArrowLeft size={15} /></a> : <form className="search" onSubmit={searchCustomers}>
           <div className="search-field"><Search size={17} /><input type="search" aria-label="نام، ایمیل یا شماره تماس" placeholder="نام، ایمیل یا شماره تماس" value={search} maxLength={120} onChange={event => setSearch(event.target.value)} /></div>
           <button className="button secondary">جست‌وجو</button>
           {query && <button className="button secondary" type="button" onClick={() => { setSearch(''); setQuery(''); setPage(1) }}>پاک‌کردن</button>}
@@ -43,19 +43,31 @@ export function Customers({ operator, csrf, notify, open, overview }: PanelProps
         : !customers.data.results.length ? <Empty filtered={!!query} text="هنوز مشتری‌ای ثبت نشده است." />
         : <>
           <div className="responsive-table">
-            <table><thead><tr><th>نام مشتری</th><th>ایمیل</th><th>شماره تماس</th><th>تاریخ ثبت</th><th><span className="sr-only">عملیات</span></th></tr></thead>
+            <table><thead><tr><th>نام مشتری</th><th>ایمیل</th>{!overview && <th>شماره تماس</th>}<th>تاریخ ثبت</th><th><span className="sr-only">عملیات</span></th></tr></thead>
               <tbody>{customers.data.results.map(customer => <tr key={customer.id}>
                 <td data-label="نام مشتری"><span className="identity"><strong>{customer.full_name}</strong><small>شناسه {localNumber.format(customer.id)}</small></span></td>
-                <td data-label="ایمیل"><bdi>{customer.email}</bdi></td><td data-label="شماره تماس"><bdi>{customer.phone}</bdi></td>
+                <td data-label="ایمیل"><bdi>{customer.email}</bdi></td>{!overview && <td data-label="شماره تماس"><bdi>{customer.phone}</bdi></td>}
                 <td data-label="تاریخ ثبت">{date(customer.created_at)}</td>
                 <td><a className="button text-button" href={'#/customers/' + customer.id} aria-label={'مشاهده پرونده ' + customer.full_name}>مشاهده پرونده <ArrowLeft size={15} /></a></td>
               </tr>)}</tbody></table>
           </div>
-          <Pagination page={page} count={customers.data.count} next={!!customers.data.next} previous={!!customers.data.previous} onPage={setPage} />
+          {!overview && <Pagination page={page} count={customers.data.count} next={!!customers.data.next} previous={!!customers.data.previous} onPage={setPage} />}
         </>}
     </section>
+    {overview && <Overview />}
+    </div>
     {create && <CreateForm kind="customer" csrf={csrf} onClose={() => setCreate(false)} onCreated={customer => { setCreate(false); open(customer.id); notify('پرونده مشتری ایجاد شد.') }} />}
   </>
+}
+
+export function CustomerHome(props: PanelProps) {
+  const customers = useRemote<Page<Customer>>('/api/customers/?page_size=1')
+  if (customers.error) return <ErrorState text={customers.error} retry={customers.refresh} />
+  if (!customers.data) return <Loading />
+  const customer = customers.data.results[0]
+  return customer
+    ? <CustomerDetail {...props} id={customer.id} />
+    : <section className="panel"><Empty filtered={false} text="پرونده‌ای به حساب شما متصل نیست." /></section>
 }
 
 export function CustomerDetail({ id, operator, csrf, notify }: PanelProps & { id: number }) {
@@ -70,7 +82,7 @@ export function CustomerDetail({ id, operator, csrf, notify }: PanelProps & { id
   if (customer.error) return <><a className="back" href="#/customers"><ArrowRight size={17} /> بازگشت</a><ErrorState text={customer.error} retry={customer.refresh} /></>
   if (!customer.data) return <Loading />
   return <>
-    <a className="back" href="#/customers"><ArrowRight size={17} /> {operator ? 'بازگشت به مشتریان' : 'بازگشت به پرونده من'}</a>
+    {operator && <a className="back" href="#/customers"><ArrowRight size={17} /> بازگشت به مشتریان</a>}
     <header className="page-heading detail-heading"><div className="profile-name"><div><h1>{customer.data.full_name}</h1><p>پرونده مشتری · شناسه {localNumber.format(id)}</p></div></div>
       <div className="hero-actions"><a className="button secondary" href={'/legacy/?customer_id=' + id}><CodeXml size={17} /> نمای PHP</a>
         {operator && <button className="button primary" onClick={() => setCreate(true)}><Plus size={18} /> افزودن سرویس</button>}</div>

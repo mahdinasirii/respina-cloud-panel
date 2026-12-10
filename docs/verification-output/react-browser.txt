@@ -1,2 +1,2 @@
-PASS: named operator, directory-first navigation, overview, customer and service creation, status filter and mobile layout
-PASS: named customer sees only the linked customer profile
+PASS: named operator, overview-first navigation, customer directory, customer and service creation, status filter and mobile layout
+PASS: named customer lands directly on the linked profile and cannot open an unrelated customer
