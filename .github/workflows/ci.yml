@@ -66,3 +66,44 @@ jobs:
         run: docker compose logs --tail 60
       - if: always()
         run: docker compose down -v
+
+  production:
+    runs-on: ubuntu-latest
+    env:
+      RESPINA_TLS_ISSUER: internal
+      EDGE_BIND_ADDRESS: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy production stack with CI certificate authority
+        run: |
+          bash scripts/init-production.sh panel.test ops@example.com
+          bash scripts/deploy-production.sh
+      - name: Verify TLS and run full-stack production smoke test
+        run: |
+          dc() { docker compose --env-file .env.production -f compose.production.yaml "$@"; }
+          root="$RUNNER_TEMP/respina-root.crt"
+          for attempt in {1..15}; do
+            if dc cp edge:/data/caddy/pki/authorities/local/root.crt "$root"; then break; fi
+            sleep 2
+          done
+          curl --fail --retry 8 --retry-connrefused --cacert "$root" --resolve panel.test:443:127.0.0.1 \
+            --dump-header "$RUNNER_TEMP/respina-headers" --output /dev/null https://panel.test/api/session/
+          grep -qi '^strict-transport-security:.*max-age=31536000' "$RUNNER_TEMP/respina-headers"
+          grep -qi '^set-cookie:.*Secure' "$RUNNER_TEMP/respina-headers"
+          test "$(curl --silent --resolve panel.test:80:127.0.0.1 --output /dev/null --write-out '%{http_code}' http://panel.test/)" = 308
+          test "$(curl --silent --cacert "$root" --resolve panel.test:443:127.0.0.1 --output /dev/null --write-out '%{http_code}' https://panel.test/api/ready/)" = 404
+          dc exec -T backend sh -c 'cat > /tmp/respina-cert.pem' < "$root"
+          dc exec -T -e SSL_CERT_FILE=/tmp/respina-cert.pem -e RESPINA_SMOKE_GATEWAY=https://panel.test \
+            -e RESPINA_SMOKE_HOST=panel.test backend python - < scripts/smoke.py
+      - name: Verify backup by restoring to a separate database
+        run: |
+          dc() { docker compose --env-file .env.production -f compose.production.yaml "$@"; }
+          backup="$RUNNER_TEMP/respina-test.dump"
+          bash scripts/backup-production.sh "$backup"
+          dc exec -T db createdb -U respina_admin respina_restore_test
+          dc exec -T db pg_restore --exit-on-error -U respina_admin -d respina_restore_test < "$backup"
+          dc exec -T db psql -v ON_ERROR_STOP=1 -U respina_admin -d respina_restore_test -c 'SELECT count(*) FROM cloud_servicestatusevent;'
+      - if: failure()
+        run: docker compose --env-file .env.production -f compose.production.yaml logs --tail 60
+      - if: always()
+        run: docker compose --env-file .env.production -f compose.production.yaml down -v

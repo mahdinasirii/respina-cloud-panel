@@ -13,8 +13,9 @@ from rest_framework.decorators import api_view
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
-from .models import CloudService, Customer
-from .serializers import CloudServiceSerializer, CustomerSerializer, ServiceStatusSerializer
+from .login_limits import allow_login_attempt
+from .models import CloudService, Customer, ServiceStatusEvent
+from .serializers import CloudServiceSerializer, CustomerSerializer, ServiceStatusSerializer, ServiceStatusEventSerializer
 
 
 def is_operator(user):
@@ -47,6 +48,10 @@ def session(request):
                 raise ValueError
         except (ValueError, TypeError, KeyError, UnicodeDecodeError):
             return JsonResponse({"detail": "نام کاربری و رمز عبور معتبر وارد کنید."}, status=400)
+        if not allow_login_attempt(request, username):
+            result = JsonResponse({"detail": "تعداد درخواست‌های ورود زیاد است. یک دقیقه صبر کنید."}, status=429)
+            result["Retry-After"] = "60"
+            return result
         user = authenticate(request, username=username, password=password)
         if user is None:
             return JsonResponse({"detail": "نام کاربری یا رمز عبور اشتباه است."}, status=401)
@@ -126,12 +131,31 @@ class CustomerServices(generics.ListCreateAPIView):
 @api_view(["PATCH"])
 def update_status(request, customer_id, service_id):
     require_operator(request.user)
-    service = get_object_or_404(CloudService, customer_id=customer_id, pk=service_id)
     serializer = ServiceStatusSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    service.status = serializer.validated_data["status"]
-    service.save(update_fields=["status"])
+    with transaction.atomic():
+        service = get_object_or_404(CloudService.objects.select_for_update(), customer_id=customer_id, pk=service_id)
+        serializer.is_valid(raise_exception=True)
+        previous_status = service.status
+        next_status = serializer.validated_data["status"]
+        if previous_status != next_status:
+            service.status = next_status
+            service.save(update_fields=["status"])
+            ServiceStatusEvent.objects.create(
+                service=service, actor=request.user, actor_label=request.user.get_username(),
+                previous_status=previous_status, status=next_status,
+            )
     return Response(CloudServiceSerializer(service).data)
+
+
+class ServiceStatusHistory(generics.ListAPIView):
+    serializer_class = ServiceStatusEventSerializer
+
+    def get_queryset(self):
+        require_operator(self.request.user)
+        service = get_object_or_404(
+            CloudService, customer_id=self.kwargs["customer_id"], pk=self.kwargs["service_id"],
+        )
+        return service.status_events.all()
 
 
 @api_view(["GET"])
@@ -145,10 +169,6 @@ def summary(request):
     )
     return Response({"customers": customers.count(), **counts})
 
-
-@api_view(["GET"])
-def ready(request):
-    return Response({"status": "ready"})
 
 @require_http_methods(["GET"])
 def ready(request):

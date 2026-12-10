@@ -1,0 +1,50 @@
+{
+	email {$ACME_EMAIL}
+	admin off
+}
+
+{$RESPINA_DOMAIN} {
+	tls {
+		issuer {$RESPINA_TLS_ISSUER:acme}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		Content-Security-Policy "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	request_body {
+		max_size 32KB
+	}
+
+	@internal path /api/ready /api/ready/
+	respond @internal 404
+
+	redir /legacy /legacy/?{query} 308
+
+	handle /api/* {
+		reverse_proxy backend:8000 {
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto https
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 28s
+			}
+		}
+	}
+
+	handle /legacy/* {
+		reverse_proxy php:80 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle {
+		reverse_proxy frontend:80
+	}
+}

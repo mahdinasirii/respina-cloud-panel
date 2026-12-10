@@ -72,6 +72,28 @@ class PanelTests(APITestCase):
             self.assertEqual(response.json()["status"], expected)
             self.assertEqual(response.json()["name"], "VPS Tehran")
 
+    def test_audit_records_actor_and_deduplicates_no_change(self):
+        url = f"{self.services}{self.service.id}/history/"
+        self.client.force_login(self.operator)
+        self.assertEqual(self.client.get(url).json()["count"], 0)
+        for _ in range(2):
+            self.assertEqual(self.client.patch(self.status_url, {"status": "suspended"}).status_code, 200)
+        entry, = self.client.get(url).json()["results"]
+        self.assertEqual((entry["previous_status"], entry["status"], entry["actor_label"]), ("active", "suspended", "operator"))
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_repeated_login_attempts_are_limited(self):
+        from unittest.mock import patch
+
+        with patch("cloud.views.authenticate", return_value=None), patch("cloud.login_limits.time", return_value=120):
+            for _ in range(8):
+                result = self.client.post("/api/session/", {"username": "operator", "password": "invalid"}, format="json")
+                self.assertEqual(result.status_code, 401)
+            result = self.client.post("/api/session/", {"username": "operator", "password": "invalid"}, format="json")
+            self.assertEqual(result.status_code, 429)
+            self.assertEqual(result["Retry-After"], "60")
+
     def test_search_pagination_and_combined_filters(self):
         self.client.force_login(self.operator)
         self.assertEqual(self.client.get(self.base, {"q": "ONE@example.test"}).json()["count"], 1)

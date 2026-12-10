@@ -4,6 +4,7 @@ export type Status = 'active' | 'suspended'
 export type ServiceType = 'cloud_server' | 'vps' | 'storage'
 export type Service = { id: number; customer: number; name: string; service_type: ServiceType; status: Status; created_at: string }
 export type Page<T> = { count: number; next: string | null; previous: string | null; results: T[] }
+export type StatusEvent = { id: number; previous_status: Status; status: Status; actor_label: string; created_at: string }
 export type Summary = { customers: number; services: number; active: number; suspended: number }
 export const serviceTypes: Record<ServiceType, string> = { cloud_server: 'سرور ابری', vps: 'سرور مجازی', storage: 'فضای ذخیره‌سازی' }
 export const statuses: Record<Status, string> = { active: 'فعال', suspended: 'تعلیق‌شده' }

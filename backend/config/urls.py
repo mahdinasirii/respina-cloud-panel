@@ -10,4 +10,5 @@ urlpatterns = [
     path("api/customers/<int:pk>/", views.CustomerDetail.as_view()),
     path("api/customers/<int:customer_id>/services/", views.CustomerServices.as_view()),
     path("api/customers/<int:customer_id>/services/<int:service_id>/status/", views.update_status),
+    path("api/customers/<int:customer_id>/services/<int:service_id>/history/", views.ServiceStatusHistory.as_view()),
 ]

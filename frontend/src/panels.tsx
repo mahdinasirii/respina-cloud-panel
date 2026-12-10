@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, CalendarDays, CodeXml, Mail, Phone, Plus, Search
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { localDate, localNumber, message, request, serviceTypes, statuses } from './api'
-import type { Customer, Page, Service, Status } from './api'
+import type { Customer, Page, Service, Status, StatusEvent } from './api'
 import { Empty, ErrorState, Loading, Modal, Pagination } from './components'
 import { CreateForm } from './forms'
 import { useRemote } from './useRemote'
@@ -76,6 +76,7 @@ export function CustomerDetail({ id, operator, csrf, notify }: PanelProps & { id
   const [page, setPage] = useState(1)
   const [create, setCreate] = useState(false)
   const [selected, setSelected] = useState<Service | null>(null)
+  const [history, setHistory] = useState<Service | null>(null)
   const customer = useRemote<Customer>(customerPath(id))
   const params = new URLSearchParams({ status, service_type: type, page: String(page) })
   const services = useRemote<Page<Service>>(customerPath(id) + 'services/?' + params)
@@ -107,13 +108,14 @@ export function CustomerDetail({ id, operator, csrf, notify }: PanelProps & { id
               <td data-label="نوع سرویس">{serviceTypes[service.service_type]}</td>
               <td data-label="وضعیت"><span className={'badge ' + service.status}>{statuses[service.status]}</span></td>
               <td data-label="تاریخ ایجاد">{date(service.created_at)}</td>
-              {operator && <td><button className="button text-button" onClick={() => setSelected(service)} aria-label={'تغییر وضعیت ' + service.name}>تغییر وضعیت</button></td>}
+              {operator && <td><button className="button text-button" onClick={() => setSelected(service)} aria-label={'تغییر وضعیت ' + service.name}>تغییر وضعیت</button><button className="button text-button" onClick={() => setHistory(service)} aria-label={'تاریخچه ' + service.name}>تاریخچه</button></td>}
             </tr>)}</tbody>
           </table></div>
           <Pagination page={page} count={services.data.count} next={!!services.data.next} previous={!!services.data.previous} onPage={setPage} />
         </>}
     </section>
     {create && <CreateForm kind="service" csrf={csrf} customerId={id} onClose={() => setCreate(false)} onCreated={() => { setCreate(false); setStatus(''); setType(''); setPage(1); services.refresh(); notify('سرویس جدید ثبت شد.') }} />}
+    {history && <StatusHistory service={history} close={() => setHistory(null)} />}
     {selected && <ConfirmStatus service={selected} csrf={csrf} close={() => setSelected(null)} save={() => { setSelected(null); if (services.data?.results.length === 1 && page > 1 && status) setPage(page - 1); services.refresh(); notify('وضعیت سرویس تغییر کرد.') }} />}
   </>
 }
@@ -138,5 +140,29 @@ function ConfirmStatus({ service, csrf, close, save }: { service: Service; csrf:
     <p className="confirm-copy">وضعیت <strong><bdi>{service.name}</bdi></strong> به «{statuses[target]}» تغییر کند؟</p>
     {error && <ErrorState text={error} />}
     <div className="form-actions"><button className="button primary" disabled={busy} onClick={update}>{busy ? 'در حال ذخیره…' : 'تأیید تغییر'}</button><button className="button secondary" disabled={busy} onClick={close}>انصراف</button></div>
+  </Modal>
+}
+
+const eventDate = new Intl.DateTimeFormat('fa-IR', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran',
+})
+
+function StatusHistory({ service, close }: { service: Service; close: () => void }) {
+  const [page, setPage] = useState(1)
+  const events = useRemote<Page<StatusEvent>>(
+    customerPath(service.customer) + 'services/' + service.id + '/history/?page=' + page,
+  )
+  return <Modal title="تاریخچه وضعیت سرویس" busy={false} onClose={close}>
+    <p className="confirm-copy"><strong><bdi>{service.name}</bdi></strong></p>
+    {events.error ? <ErrorState text={events.error} retry={events.refresh} />
+      : !events.data ? <Loading />
+      : !events.data.results.length ? <Empty filtered={false} text="هنوز تغییری برای این سرویس ثبت نشده است." />
+      : <>
+        <ul className="status-history">{events.data.results.map(event => <li key={event.id}>
+          <strong>{statuses[event.previous_status]} ← {statuses[event.status]}</strong>
+          <span><bdi>{event.actor_label}</bdi> · {eventDate.format(new Date(event.created_at))}</span>
+        </li>)}</ul>
+        <Pagination page={page} count={events.data.count} next={!!events.data.next} previous={!!events.data.previous} onPage={setPage} />
+      </>}
   </Modal>
 }

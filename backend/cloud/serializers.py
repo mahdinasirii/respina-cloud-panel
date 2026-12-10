@@ -2,7 +2,7 @@ import re
 
 from rest_framework import serializers
 
-from .models import CloudService, Customer
+from .models import CloudService, Customer, ServiceStatusEvent
 
 DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
@@ -37,3 +37,10 @@ class CloudServiceSerializer(serializers.ModelSerializer):
 
 class ServiceStatusSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=CloudService.Status.choices)
+
+
+class ServiceStatusEventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ServiceStatusEvent
+        fields = ["id", "previous_status", "status", "actor_label", "created_at"]
+        read_only_fields = fields

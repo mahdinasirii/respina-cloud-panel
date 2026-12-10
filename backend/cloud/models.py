@@ -42,3 +42,25 @@ class CloudService(models.Model):
             models.CheckConstraint(condition=models.Q(status__in=["active", "suspended"]), name="service_status_valid"),
             models.CheckConstraint(condition=models.Q(service_type__in=["cloud_server", "vps", "storage"]), name="service_type_valid"),
         ]
+
+
+class ServiceStatusEvent(models.Model):
+    service = models.ForeignKey(CloudService, related_name="status_events", on_delete=models.PROTECT)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    actor_label = models.CharField(max_length=150)
+    previous_status = models.CharField(max_length=12, choices=CloudService.Status.choices)
+    status = models.CharField(max_length=12, choices=CloudService.Status.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        indexes = [models.Index(fields=["service", "-id"], name="event_service_recent_idx")]
+
+
+class LoginAttempt(models.Model):
+    key = models.CharField(max_length=64)
+    minute = models.PositiveBigIntegerField(db_index=True)
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["key", "minute"], name="login_attempt_bucket")]

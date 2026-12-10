@@ -1,0 +1,148 @@
+name: respina-production
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-django: &django
+  RESPINA_ENV: production
+  DJANGO_ALLOWED_HOSTS: ${RESPINA_DOMAIN:?Choose a deployment hostname}
+  DJANGO_SECRET_KEY_FILE: /run/secrets/django_key
+  POSTGRES_HOST: db
+  POSTGRES_DB: respina
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: respina
+      POSTGRES_USER: respina_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin
+    secrets: [db_admin, db_owner, db_app, db_health]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init-production-db.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U respina_admin -d respina"]
+      interval: 5s
+      timeout: 3s
+      retries: 25
+
+  migrate:
+    profiles: [maintenance]
+    build: ./backend
+    logging: *logging
+    environment:
+      <<: *django
+      POSTGRES_USER: respina_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner
+    secrets: [django_key, db_owner]
+    command: ["sh", "-ec", "python manage.py migrate --noinput && python manage.py configure_health"]
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      <<: *django
+      POSTGRES_USER: respina_app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_app
+    secrets: [django_key, db_app]
+    command: ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "25", "--graceful-timeout", "25", "config.wsgi:application"]
+    networks: [web, data]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; from urllib.request import Request,urlopen; urlopen(Request('http://127.0.0.1:8000/api/ready/',headers={'Host':os.environ['DJANGO_ALLOWED_HOSTS']}),timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  health:
+    build: ./health
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      HEALTH_DB_PASSWORD_FILE: /run/secrets/db_health
+    secrets: [db_health]
+    networks: [data]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8081/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  php:
+    build: ./php
+    restart: unless-stopped
+    logging: *logging
+    networks: [web]
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    logging: *logging
+    networks: [web]
+
+  edge:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      RESPINA_DOMAIN: ${RESPINA_DOMAIN:?Choose a deployment hostname}
+      ACME_EMAIL: ${ACME_EMAIL:?Set an ACME contact email}
+      RESPINA_TLS_ISSUER: ${RESPINA_TLS_ISSUER:-acme}
+    ports:
+      - "${EDGE_BIND_ADDRESS:-0.0.0.0}:80:80"
+      - "${EDGE_BIND_ADDRESS:-0.0.0.0}:443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      edge: {}
+      web:
+        aliases: ["${RESPINA_DOMAIN:?Choose a deployment hostname}"]
+    depends_on:
+      backend:
+        condition: service_healthy
+      php:
+        condition: service_started
+      frontend:
+        condition: service_started
+
+networks:
+  edge:
+  web:
+    internal: true
+  data:
+    internal: true
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+
+secrets:
+  db_admin:
+    file: ${RESPINA_SECRET_DIR:-.secrets}/db_admin
+  db_owner:
+    file: ${RESPINA_SECRET_DIR:-.secrets}/db_owner
+  db_app:
+    file: ${RESPINA_SECRET_DIR:-.secrets}/db_app
+  db_health:
+    file: ${RESPINA_SECRET_DIR:-.secrets}/db_health
+  django_key:
+    file: ${RESPINA_SECRET_DIR:-.secrets}/django_key

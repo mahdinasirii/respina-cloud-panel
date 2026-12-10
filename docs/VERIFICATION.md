@@ -1,12 +1,12 @@
 # گزارش تطبیق با بریف و نتایج ارزیابی
 
-محیط ارزیابی با Docker Compose اجرا می‌شود. مجموعه CI شامل تست Django، ساخت React، تست Go و آزمون یکپارچه Django، PostgreSQL، PHP و Go با حساب اپراتور و مشتری است. اجرای مخزن در [GitHub Actions](https://github.com/mahdinasirii/respina-cloud-panel/actions) قابل مشاهده است. خروجی‌های متنی آزمون‌ها همراه گزارش در ZIP نیز در دسترس‌اند.
+محیط ارزیابی با Docker Compose اجرا می‌شود. مجموعه CI شامل تست Django، ساخت React، تست Go و آزمون یکپارچه Django، PostgreSQL، PHP و Go با حساب اپراتور و مشتری است. اجرای مخزن در [GitHub Actions](https://github.com/mahdinasirii/respina-cloud-panel/actions) قابل مشاهده است. خروجی‌های متنی پوشه verification-output شواهد نسخه قبلی‌اند. آزمون نسخه جاری از GitHub Actions قابل مشاهده است.
 
 ## ۱. بک‌اند Django
 
 **خروجی.** ثبت و فهرست مشتریان، جزئیات مشتری، ثبت و فهرست سرویس‌های متعلق به مشتری و تغییر وضعیت سرویس در REST API. اعتبارسنجی داده، پاسخ خطا و کنترل دسترسی در سرور اعمال می‌شود.
 
-**شاهد.** ۸ تست Django برای ایجاد رکورد و اعتبارسنجی، یکتایی ایمیل، جست‌وجو و صفحه‌بندی، محدودیت والد سرویس، CSRF و تفکیک دسترسی‌ها موفق شدند. بررسی migration هم موفق بود. [سورس API](../backend/cloud/views.py) · [تست‌ها](../backend/cloud/tests.py) · [خروجی Django](verification-output/django.txt)
+**شاهد.** تست‌های Django برای ایجاد رکورد و اعتبارسنجی، یکتایی ایمیل، جست‌وجو و صفحه‌بندی، محدودیت والد سرویس، CSRF و تفکیک دسترسی‌ها موفق شدند. بررسی migration هم موفق بود. [سورس API](../backend/cloud/views.py) · [تست‌ها](../backend/cloud/tests.py) · [خروجی Django](verification-output/django.txt)
 
 ## ۲. فرانت‌اند React
 
@@ -45,7 +45,7 @@
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test-Local.ps1
 docker compose exec -T -e RESPINA_TEST_SQLITE=1 backend python manage.py test
-docker compose exec -T php php -l index.php
+docker compose exec -T php php -l /var/www/html/legacy/index.php
 ```
 
 با Node.js و Go نصب‌شده، از ریشه پروژه:
@@ -58,3 +58,7 @@ go test -race -v ./...
 ```
 
 تست HTTP مستقلاً اتصال اجزا به PostgreSQL را می‌سنجد. تست‌های واحد Go برای شبیه‌سازی خطاهای خواندن از جایگزین آزمایشی وابستگی استفاده می‌کنند. خروجی `react-browser.txt` حاصل اجرای Chromium در محیط ارزیابی است. گزارش HTTP داخل بسته، نمونه اجرای نسخه قبلی است. خروجی اجرای فعلی و تست یکپارچه قابل تکرار در CI هستند.
+
+## ارزیابی استقرار
+
+مسیر Production در CI با HTTPS و CA آزمایشی، محدودیت دسترسی readiness، اجرای Django / PHP / Go و بازیابی پشتیبان در دیتابیس جداگانه بررسی می‌شود. سنجش DNS و صدور گواهی عمومی به مقصد واقعی نیاز دارد. [مسیر انتشار](PRODUCTION.md)

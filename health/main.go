@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -85,8 +86,15 @@ func healthHandler(reader statusReader) http.HandlerFunc {
 
 func main() {
 	password := os.Getenv("HEALTH_DB_PASSWORD")
+	if file := os.Getenv("HEALTH_DB_PASSWORD_FILE"); file != "" {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			log.Fatal("could not read health database secret")
+		}
+		password = strings.TrimRight(string(data), "\r\n")
+	}
 	if password == "" {
-		log.Fatal("HEALTH_DB_PASSWORD is required")
+		log.Fatal("a health database password is required")
 	}
 	host := os.Getenv("HEALTH_DB_HOST")
 	if host == "" {

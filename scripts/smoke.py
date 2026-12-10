@@ -6,12 +6,12 @@ from contextlib import contextmanager
 from secrets import token_hex, token_urlsafe
 from http.cookiejar import CookieJar
 from urllib.error import HTTPError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
 
 GATEWAY = os.getenv("RESPINA_SMOKE_GATEWAY", "http://gateway")
 HOST = os.getenv("RESPINA_SMOKE_HOST", "localhost")
-ORIGIN = "http://" + HOST
+ORIGIN = urlsplit(GATEWAY).scheme + "://" + HOST
 HEALTH = os.getenv("RESPINA_SMOKE_HEALTH", "http://health:8081")
 
 
@@ -69,7 +69,7 @@ def review_fixture():
 
     from django.contrib.auth import get_user_model
     from django.db import transaction
-    from cloud.models import CloudService, Customer
+    from cloud.models import CloudService, Customer, ServiceStatusEvent
 
     token = token_hex(8)
     operator_pass = token_urlsafe(28)
@@ -85,6 +85,7 @@ def review_fixture():
         yield operator.username, operator_pass, customer.username, customer_pass, own.email, foreign.email
     finally:
         with transaction.atomic():
+            ServiceStatusEvent.objects.filter(service__customer_id=own.id).delete()
             CloudService.objects.filter(customer_id__in=[own.id, foreign.id]).delete()
             Customer.objects.filter(pk__in=[own.id, foreign.id]).delete()
             users.filter(pk__in=[operator.id, customer.id]).delete()
@@ -107,6 +108,7 @@ def verify(operator_name, operator_pass, customer_name, customer_pass, own_email
     service_id, original = item["id"], item["status"]
     alternate = "active" if original == "suspended" else "suspended"
     service_url = f"{own_root}{service_id}/status/"
+    history_url = f"{own_root}{service_id}/history/"
     legacy_url = f"/legacy/?customer_id={own['id']}"
     health_url = f"/health?service_id={service_id}"
 
@@ -129,6 +131,9 @@ def verify(operator_name, operator_pass, customer_name, customer_pass, own_email
         valid = dict(bad, csrf=form_csrf.group(1))
         operator.request(legacy_url, "POST", valid, form=True)
         check(health(health_url)["service_status"] == original, "Go sees the PHP update")
+        operator.request(service_url, "PATCH", {"status": original})
+        events = operator.request(history_url)["results"]
+        check([event["status"] for event in events] == [original, alternate], "Django and PHP share one audit history; repeated writes are ignored")
     finally:
         operator.request(service_url, "PATCH", {"status": original})
 
@@ -138,6 +143,7 @@ def verify(operator_name, operator_pass, customer_name, customer_pass, own_email
     customer.request(f"/api/customers/{foreign['id']}/", expected=404)
     customer.request(f"/legacy/?customer_id={foreign['id']}", expected=404)
     check('name="service_id"' not in customer.request(legacy_url), "PHP shows no write action to a customer")
+    customer.request(history_url, expected=403)
     customer.request(service_url, "PATCH", {"status": alternate}, expected=403)
     customer.request(legacy_url, "POST", valid, form=True, expected=403)
     print("PASS: gateway, Django, PHP, Go and data isolation", flush=True)
