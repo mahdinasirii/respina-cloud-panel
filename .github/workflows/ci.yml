@@ -67,6 +67,35 @@ jobs:
       - if: always()
         run: docker compose down -v
 
+  compose-upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Start the pre-Apache local release
+        shell: pwsh
+        run: |
+          git checkout --detach 07976388c3796838279d2a2fda1ab78fce2e26b1
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy release checkout failed.' }
+          ./scripts/Start-Local.ps1
+          ./scripts/Test-Local.ps1
+          docker compose exec -T backend python manage.py shell -c 'from cloud.models import Customer; Customer.objects.create(full_name="Upgrade check", email="upgrade-check@example.test", phone="09120000000")'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create the upgrade fixture.' }
+      - name: Upgrade with the existing database and gateway
+        shell: pwsh
+        run: |
+          git checkout --detach $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Current release checkout failed.' }
+          ./scripts/Start-Local.ps1
+          ./scripts/Test-Local.ps1
+          docker compose exec -T backend python manage.py shell -c 'from cloud.models import Customer; assert Customer.objects.filter(email="upgrade-check@example.test").exists()'
+          if ($LASTEXITCODE -ne 0) { throw 'The upgrade did not preserve the existing customer.' }
+      - if: failure()
+        run: docker compose logs --tail 80 gateway php backend
+      - if: always()
+        run: docker compose down -v
+
   production:
     runs-on: ubuntu-latest
     env:
