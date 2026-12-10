@@ -1,2 +1,3 @@
 PASS: named operator, overview-first navigation, customer directory, customer and service creation, status filter and mobile layout
+PASS: PHP link available to operator and absent from customer UI
 PASS: named customer lands directly on the linked profile and cannot open an unrelated customer

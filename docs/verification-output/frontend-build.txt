@@ -12,5 +12,5 @@ dist/assets/vazirmatn-latin-ext-wght-normal-tDTa1Fj6.woff2   21.86 kB
 dist/assets/vazirmatn-latin-wght-normal-BFexNX-K.woff2       34.52 kB
 dist/assets/vazirmatn-arabic-wght-normal-Cafbb7Zc.woff2      46.31 kB
 dist/assets/index-D4HCIPt1.css                               11.40 kB │ gzip:  3.62 kB
-dist/assets/index-DYOpGMFt.js                               210.59 kB │ gzip: 66.27 kB
-✓ built in 1.33s
+dist/assets/index-r6upXG1c.js                               210.59 kB │ gzip: 66.27 kB
+✓ built in 1.69s

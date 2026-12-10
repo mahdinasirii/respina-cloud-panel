@@ -84,8 +84,10 @@ export function CustomerDetail({ id, operator, csrf, notify }: PanelProps & { id
   return <>
     {operator && <a className="back" href="#/customers"><ArrowRight size={17} /> بازگشت به مشتریان</a>}
     <header className="page-heading detail-heading"><div className="profile-name"><div><h1>{customer.data.full_name}</h1><p>پرونده مشتری · شناسه {localNumber.format(id)}</p></div></div>
-      <div className="hero-actions"><a className="button secondary" href={'/legacy/?customer_id=' + id}><CodeXml size={17} /> نمای PHP</a>
-        {operator && <button className="button primary" onClick={() => setCreate(true)}><Plus size={18} /> افزودن سرویس</button>}</div>
+      {operator && <div className="hero-actions">
+        <a className="button secondary" href={'/legacy/?customer_id=' + id}><CodeXml size={17} /> نمای PHP</a>
+        <button className="button primary" onClick={() => setCreate(true)}><Plus size={18} /> افزودن سرویس</button>
+      </div>}
     </header>
     <dl className="contact-strip"><div><dt><Mail size={16} /> ایمیل</dt><dd><bdi>{customer.data.email}</bdi></dd></div><div><dt><Phone size={16} /> شماره تماس</dt><dd><bdi>{customer.data.phone}</bdi></dd></div><div><dt><CalendarDays size={16} /> تاریخ ثبت</dt><dd>{date(customer.data.created_at)}</dd></div></dl>
     <section className="panel">
