@@ -26,7 +26,7 @@ export function Customers({ operator, csrf, notify, open, overview }: PanelProps
   }
   return <>
     <header className="page-heading">
-      <div><h1>{overview ? 'نمای کلی' : operator ? 'مشتریان' : 'پرونده من'}</h1><p>{overview ? 'وضعیت سرویس‌ها و آخرین مشتریان ثبت‌شده' : operator ? 'جست‌وجو و مدیریت پرونده‌های مشتریان' : 'اطلاعات حساب و سرویس‌های ابری شما'}</p></div>
+      <div><h1>{overview ? 'نمای کلی' : operator ? 'مشتریان' : 'پرونده من'}</h1><p>{overview ? 'تعداد مشتریان و وضعیت سرویس‌های ثبت‌شده' : operator ? 'مشتریان ثبت‌شده و سرویس‌های هر پرونده' : 'اطلاعات حساب و سرویس‌های شما'}</p></div>
       {operator && <button className="button primary" onClick={() => setCreate(true)}><Plus size={18} /> مشتری جدید</button>}
     </header>
     {overview && <Overview />}
@@ -45,7 +45,7 @@ export function Customers({ operator, csrf, notify, open, overview }: PanelProps
           <div className="responsive-table">
             <table><thead><tr><th>نام مشتری</th><th>ایمیل</th><th>شماره تماس</th><th>تاریخ ثبت</th><th><span className="sr-only">عملیات</span></th></tr></thead>
               <tbody>{customers.data.results.map(customer => <tr key={customer.id}>
-                <td data-label="نام مشتری"><span className="identity"><span className="avatar" aria-hidden="true">{customer.full_name[0]}</span><strong>{customer.full_name}</strong></span></td>
+                <td data-label="نام مشتری"><span className="identity"><strong>{customer.full_name}</strong><small>شناسه {localNumber.format(customer.id)}</small></span></td>
                 <td data-label="ایمیل"><bdi>{customer.email}</bdi></td><td data-label="شماره تماس"><bdi>{customer.phone}</bdi></td>
                 <td data-label="تاریخ ثبت">{date(customer.created_at)}</td>
                 <td><a className="button text-button" href={'#/customers/' + customer.id} aria-label={'مشاهده پرونده ' + customer.full_name}>مشاهده پرونده <ArrowLeft size={15} /></a></td>
@@ -71,7 +71,7 @@ export function CustomerDetail({ id, operator, csrf, notify }: PanelProps & { id
   if (!customer.data) return <Loading />
   return <>
     <a className="back" href="#/customers"><ArrowRight size={17} /> {operator ? 'بازگشت به مشتریان' : 'بازگشت به پرونده من'}</a>
-    <header className="page-heading detail-heading"><div className="profile-name"><span className="avatar profile-avatar" aria-hidden="true">{customer.data.full_name[0]}</span><div><h1>{customer.data.full_name}</h1><p>پرونده مشتری · شناسه {localNumber.format(id)}</p></div></div>
+    <header className="page-heading detail-heading"><div className="profile-name"><div><h1>{customer.data.full_name}</h1><p>پرونده مشتری · شناسه {localNumber.format(id)}</p></div></div>
       <div className="hero-actions"><a className="button secondary" href={'/legacy/?customer_id=' + id}><CodeXml size={17} /> نمای PHP</a>
         {operator && <button className="button primary" onClick={() => setCreate(true)}><Plus size={18} /> افزودن سرویس</button>}</div>
     </header>

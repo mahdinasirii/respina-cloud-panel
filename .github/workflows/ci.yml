@@ -60,17 +60,6 @@ jobs:
       - uses: actions/checkout@v4
       - shell: pwsh
         run: ./scripts/Start-Local.ps1
-      - name: Verify locally provisioned reviewer credentials
-        shell: pwsh
-        run: |
-          $operator = ./scripts/Show-DemoAccess.ps1 -Role Operator
-          $customer = ./scripts/Show-DemoAccess.ps1 -Role Customer
-          $operatorPassword = $operator | Select-String '^Local demo password: '
-          $customerPassword = $customer | Select-String '^Local demo password: '
-          if (-not $operatorPassword -or -not $customerPassword -or $operatorPassword.Line -eq $customerPassword.Line) {
-            throw 'Demo roles must get distinct local passwords.'
-          }
-          Write-Output 'PASS: local reviewer credential helper'
       - shell: pwsh
         run: ./scripts/Test-Local.ps1
       - if: failure()

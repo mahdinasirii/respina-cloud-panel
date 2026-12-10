@@ -1,0 +1,2 @@
+PASS: fresh database migration does not create login accounts
+PASS: interactive named roles, weak password rejection and hashed storage

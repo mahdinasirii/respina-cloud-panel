@@ -1,12 +1,12 @@
-import { ArrowDownLeft, ChevronLeft, ChevronRight, Inbox, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Inbox, Server, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { localNumber } from './api'
 
 export function Brand() {
   return <div className="brand">
-    <span className="brand-mark" aria-hidden="true"><ArrowDownLeft size={24} strokeWidth={2.4} /></span>
-    <span><strong>پنل ابری</strong><small>مشتریان و سرویس‌ها</small></span>
+    <span className="brand-mark" aria-hidden="true"><Server size={19} strokeWidth={1.9} /></span>
+    <strong>عملیات ابری</strong>
   </div>
 }
 

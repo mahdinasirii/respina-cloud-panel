@@ -25,10 +25,6 @@ services:
       POSTGRES_USER: respina_app
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/Initialize-Environment.ps1 first}
       POSTGRES_HOST: db
-      SEED_DEMO: ${SEED_DEMO:-0}
-      DEMO_OPERATOR_PASSWORD: ${DEMO_OPERATOR_PASSWORD:-}
-      DEMO_CUSTOMER_PASSWORD: ${DEMO_CUSTOMER_PASSWORD:-}
-      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       HTTPS_ONLY: ${HTTPS_ONLY:-0}
     depends_on:
       db:

@@ -1,4 +1,2 @@
-PASS: login visibility control, operator login and API-backed overview
-PASS: customer directory, loading, error, retry and exact email search
-PASS: customer and service creation, status confirmation, combined filters and mobile layout
-PASS: customer scope, read-only navigation, and inaccessible foreign detail
+PASS: named operator, directory-first navigation, overview, customer and service creation, status filter and mobile layout
+PASS: named customer sees only the linked customer profile

@@ -1,2 +1,0 @@
-PASS: fresh demo has distinct unpredictable passwords and preserves generated configuration on rerun
-PASS: existing demo credential remains usable for both roles
