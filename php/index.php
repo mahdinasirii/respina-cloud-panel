@@ -122,17 +122,32 @@ try {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>نمای PHP مشتری</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f0f5fa;color:#172b43;font:16px/1.7 Tahoma,sans-serif}
-main{width:min(94%,920px);margin:32px auto}header,article,aside{background:#fff;border:1px solid #dbe4ef;border-radius:14px;padding:16px 20px;margin:10px 0;overflow-wrap:anywhere}
-h1,h2,p{margin:0 0 .45rem}h1{font-size:1.5rem}h2{font-size:1rem}a{color:#076b59}
-article{display:flex;justify-content:space-between;align-items:center;gap:12px}article p{color:#445a75;margin:0}button{font:inherit;padding:6px 12px;border:1px solid #076b59;border-radius:8px;background:#e6f7f3;color:#065548;cursor:pointer}
-nav{display:flex;gap:1rem}aside{color:#842c36;background:#fff2f3}.pill{color:#076b59;font-weight:bold}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f6;color:#172629;font:16px/1.7 Tahoma,sans-serif}
+.bar{background:#111e21;color:#eefafa;padding:15px max(4vw,18px);font-weight:bold}
+main{width:min(92%,980px);margin:26px auto}
+header,article,aside{background:#fff;border:1px solid #dce6e7;border-radius:10px;padding:16px 20px;margin:10px 0;overflow-wrap:anywhere}
+h1,h2,p{margin:0 0 .45rem}
+h1{font-size:1.5rem}
+h2{font-size:1rem}
+a{color:#006d7b}
+.back-link{display:inline-block;margin-bottom:9px;font-size:.9rem;font-weight:bold}
+article{display:flex;justify-content:space-between;align-items:center;gap:12px}
+article p{color:#52676b;margin:0}
+button{font:inherit;font-size:.88rem;padding:7px 12px;border:1px solid #c2d9dc;border-radius:7px;background:#edf7f8;color:#056977;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:2px solid #007889;outline-offset:4px}
+nav{display:flex;gap:1rem}
+aside{color:#842c36;background:#fff2f3}
+.pill{font-size:.82rem;font-weight:bold;padding:3px 8px;border-radius:5px}
+.active{background:#e8f5ec;color:#226343}
+.suspended{background:#fbf0dd;color:#815211}
 @media(max-width:520px){article{display:block}form{margin-top:9px}}
 </style>
 </head>
 <body>
+<div class="bar">پنل ابری / نمای PHP</div>
 <main>
-<a href="<?= isset($id) ? '/#/customers/' . html($id) : '/' ?>">بازگشت به پنل</a>
+<a class="back-link" href="<?= isset($id) ? '/#/customers/' . html($id) : '/' ?>">بازگشت به پنل</a>
 <?php if ($error !== ''): ?>
 <aside role="alert"><?= html($error) ?></aside>
 <?php elseif ($customer !== null): ?>
@@ -146,7 +161,7 @@ nav{display:flex;gap:1rem}aside{color:#842c36;background:#fff2f3}.pill{color:#07
 <?php if ($services === []): ?><p>هنوز سرویسی ثبت نشده است.</p><?php endif ?>
 <?php foreach ($services as $service): ?>
 <article>
-<div><h2><bdi><?= html($service['name']) ?></bdi></h2><p><?= html(SERVICE_TYPES[$service['service_type']] ?? $service['service_type']) ?> · <span class="pill"><?= html(STATUS_LABELS[$service['status']] ?? $service['status']) ?></span></p></div>
+<div><h2><bdi><?= html($service['name']) ?></bdi></h2><p><?= html(SERVICE_TYPES[$service['service_type']] ?? $service['service_type']) ?> · <span class="pill <?= html($service['status']) ?>"><?= html(STATUS_LABELS[$service['status']] ?? $service['status']) ?></span></p></div>
 <?php if ($operator): ?>
 <form method="post">
 <input type="hidden" name="service_id" value="<?= html($service['id']) ?>">

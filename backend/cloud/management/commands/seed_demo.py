@@ -21,12 +21,15 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        password = os.getenv("DEMO_PASSWORD")
-        if not password:
-            raise CommandError("Set DEMO_PASSWORD before creating demo data.")
+        legacy_password = os.getenv("DEMO_PASSWORD")
+        operator_password = os.getenv("DEMO_OPERATOR_PASSWORD") or legacy_password
+        customer_password = os.getenv("DEMO_CUSTOMER_PASSWORD") or legacy_password
+        if not operator_password or not customer_password:
+            raise CommandError("Initialize both demo credentials before creating demo data.")
         accounts = get_user_model().objects
-        for username, name, staff in (
-            ("demo-operator", "اپراتور دمو", True), ("demo-customer", "آرمان رضایی", False),
+        for username, name, staff, password in (
+            ("demo-operator", "اپراتور دمو", True, operator_password),
+            ("demo-customer", "آرمان رضایی", False, customer_password),
         ):
             if not accounts.filter(username=username).exists():
                 accounts.create_user(username=username, first_name=name, is_staff=staff, password=password)

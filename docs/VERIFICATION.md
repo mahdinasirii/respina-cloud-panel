@@ -1,6 +1,6 @@
 # گزارش تطبیق با بریف و نتایج ارزیابی
 
-برنامه روی Docker Desktop ویندوز با هر شش کانتینر سالم بالا آمد. تست HTTP از درگاه اجرا شد و مسیرهای Django، PostgreSQL، PHP و Go را با حساب اپراتور و مشتری بررسی کرد. اجرای [چهار Job در GitHub Actions](https://github.com/mahdinasirii/respina-cloud-panel/actions/runs/48329665713) روی نسخه اجرایی `b0ade29` با موفقیت پایان یافت. دسترسی به لینک Actions تابع دسترسی مخزن خصوصی است. خروجی‌های متنی همراه این گزارش در ZIP هم در دسترس هستند.
+محیط ارزیابی با Docker Compose اجرا می‌شود. مجموعه CI شامل تست Django، ساخت React، تست Go و آزمون یکپارچه Django، PostgreSQL، PHP و Go با حساب اپراتور و مشتری است. اجرای مخزن در [GitHub Actions](https://github.com/mahdinasirii/respina-cloud-panel/actions) قابل مشاهده است. خروجی‌های متنی آزمون‌ها همراه گزارش در ZIP نیز در دسترس‌اند.
 
 ## ۱. بک‌اند Django
 
@@ -12,7 +12,7 @@
 
 **خروجی.** فهرست و ثبت مشتری، پرونده مشتری و سرویس‌های وابسته، ثبت سرویس، نمایش و تغییر وضعیت. پنل فارسی و واکنش‌گرا است و وضعیت بارگذاری، خطا، تلاش دوباره، جست‌وجو و فیلتر دارد.
 
-**شاهد.** ساخت TypeScript و Vite موفق بود. ثبت مشتری و سرویس، جست‌وجو، فیلتر، تغییر وضعیت و واکنش‌گرایی با Chromium بررسی شدند. [سورس React](../frontend/src/) · [خروجی ساخت](verification-output/frontend-build.txt) · [خروجی مرورگر](verification-output/react-browser.txt)
+**شاهد.** ساخت TypeScript و Vite موفق بود. ورود هر دو نقش، نمای کلی، فهرست مشتریان، وضعیت بارگذاری و خطا، ثبت مشتری و سرویس، جست‌وجو، فیلتر، تغییر وضعیت و واکنش‌گرایی با Chromium و API جنگو بررسی شدند. [سورس React](../frontend/src/) · [خروجی ساخت](verification-output/frontend-build.txt) · [خروجی مرورگر](verification-output/react-browser.txt)
 
 ## ۳. سرویس مستقل Go
 
@@ -36,7 +36,7 @@
 
 **خروجی.** مخزن Git، Dockerfile اجزا، فایل Compose، README نصب و اجرا و نمونه متغیرهای محیطی با مقادیر خالی. اسکریپت راه‌اندازی رمزهای محلی را تولید می‌کند و Git فایل `.env` را نادیده می‌گیرد.
 
-**شاهد.** فایل Compose اعتبارسنجی و راه‌اندازی و تست HTTP با Docker Desktop ویندوز و GitHub Actions انجام شدند. [Compose](../compose.yaml) · [راهنمای اجرا](../README.md) · [پیکربندی CI](../.github/workflows/ci.yml) · [اعلام استفاده از AI](AI-USAGE.md)
+**شاهد.** فایل Compose اعتبارسنجی و راه‌اندازی و تست HTTP با Docker Desktop ویندوز و GitHub Actions انجام شدند. [Compose](../compose.yaml) · [راهنمای اجرا](../README.md) · [پیکربندی CI](../.github/workflows/ci.yml) · [اعلام استفاده از AI](AI-USAGE.md) · [خروجی بررسی رمزهای دمو](verification-output/demo-access.txt)
 
 ## اجرای مجدد تست‌ها
 

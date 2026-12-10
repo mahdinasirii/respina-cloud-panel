@@ -1,47 +1,40 @@
+import { ArrowLeft, ArrowRight, CalendarDays, CodeXml, Mail, Phone, Plus, Search, Server, Users } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { localDate, localNumber, message, request, serviceTypes, statuses } from './api'
-import type { Customer, Page, Service, Status, Summary } from './api'
+import type { Customer, Page, Service, Status } from './api'
 import { Empty, ErrorState, Loading, Modal, Pagination } from './components'
 import { CreateForm } from './forms'
 import { useRemote } from './useRemote'
+import { Overview } from './overview'
 
 type PanelProps = { operator: boolean; csrf: string; notify: (text: string) => void }
 const date = (value: string) => localDate.format(new Date(value))
 const customerPath = (id: number) => '/api/customers/' + id + '/'
 
-export function Customers({ operator, csrf, notify, open }: PanelProps & { open: (id: number) => void }) {
+export function Customers({ operator, csrf, notify, open, overview }: PanelProps & { open: (id: number) => void; overview: boolean }) {
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [create, setCreate] = useState(false)
   const params = new URLSearchParams({ page: String(page), q: query })
   const customers = useRemote<Page<Customer>>('/api/customers/?' + params)
-  const summary = useRemote<Summary>('/api/summary/')
-  const stats = [
-    { label: 'مشتریان', count: summary.data?.customers, mark: '◎', tone: 'blue' },
-    { label: 'کل سرویس‌ها', count: summary.data?.services, mark: '▤', tone: 'purple' },
-    { label: 'سرویس‌های فعال', count: summary.data?.active, mark: '↗', tone: 'green' },
-    { label: 'سرویس‌های تعلیق‌شده', count: summary.data?.suspended, mark: 'Ⅱ', tone: 'amber' },
-  ]
   function searchCustomers(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setQuery(search.trim())
     setPage(1)
   }
   return <>
-    <header className="hero">
-      <div><h1>{operator ? 'مدیریت مشتریان' : 'پرونده من'}</h1><p>{operator ? 'پرونده‌ها و سرویس‌های ابری مشتریان را مدیریت کنید.' : 'اطلاعات حساب و سرویس‌های ابری خود را ببینید.'}</p></div>
-      {operator && <button className="button primary" onClick={() => setCreate(true)}><span aria-hidden="true">＋</span> مشتری جدید</button>}
+    <header className="page-heading">
+      <div><h1>{overview ? 'نمای کلی' : operator ? 'مشتریان' : 'پرونده من'}</h1><p>{overview ? 'وضعیت سرویس‌ها و آخرین مشتریان ثبت‌شده' : operator ? 'جست‌وجو و مدیریت پرونده‌های مشتریان' : 'اطلاعات حساب و سرویس‌های ابری شما'}</p></div>
+      {operator && <button className="button primary" onClick={() => setCreate(true)}><Plus size={18} /> مشتری جدید</button>}
     </header>
-    {summary.error ? <ErrorState text={summary.error} retry={summary.refresh} /> : <section className="stats" aria-label="خلاصه وضعیت">
-      {stats.map(item => <article className="stat" key={item.label}><span className={'stat-mark ' + item.tone} aria-hidden="true">{item.mark}</span><div><span>{item.label}</span><strong>{item.count === undefined ? '…' : localNumber.format(item.count)}</strong></div></article>)}
-    </section>}
+    {overview && <Overview />}
     <section className="panel" aria-labelledby="customers-title">
-      <header className="panel-heading"><h2 id="customers-title">{operator ? 'فهرست مشتریان' : 'حساب مشتری'}</h2>
+      <header className="panel-heading"><div className="panel-title"><span className="section-icon"><Users size={19} /></span><h2 id="customers-title">{overview ? 'مشتریان اخیر' : operator ? 'فهرست مشتریان' : 'حساب مشتری'}</h2></div>
         {operator && <form className="search" onSubmit={searchCustomers}>
-          <input type="search" aria-label="نام، ایمیل یا شماره تماس" placeholder="نام، ایمیل یا شماره تماس" value={search} maxLength={120} onChange={event => setSearch(event.target.value)} />
-          <button className="button secondary">جستجو</button>
+          <div className="search-field"><Search size={17} /><input type="search" aria-label="نام، ایمیل یا شماره تماس" placeholder="نام، ایمیل یا شماره تماس" value={search} maxLength={120} onChange={event => setSearch(event.target.value)} /></div>
+          <button className="button secondary">جست‌وجو</button>
           {query && <button className="button secondary" type="button" onClick={() => { setSearch(''); setQuery(''); setPage(1) }}>پاک‌کردن</button>}
         </form>}
       </header>
@@ -55,7 +48,7 @@ export function Customers({ operator, csrf, notify, open }: PanelProps & { open:
                 <td data-label="نام مشتری"><span className="identity"><span className="avatar" aria-hidden="true">{customer.full_name[0]}</span><strong>{customer.full_name}</strong></span></td>
                 <td data-label="ایمیل"><bdi>{customer.email}</bdi></td><td data-label="شماره تماس"><bdi>{customer.phone}</bdi></td>
                 <td data-label="تاریخ ثبت">{date(customer.created_at)}</td>
-                <td><a className="button text-button" href={'#/customers/' + customer.id} aria-label={'مشاهده پرونده ' + customer.full_name}>مشاهده پرونده <span aria-hidden="true">←</span></a></td>
+                <td><a className="button text-button" href={'#/customers/' + customer.id} aria-label={'مشاهده پرونده ' + customer.full_name}>مشاهده پرونده <ArrowLeft size={15} /></a></td>
               </tr>)}</tbody></table>
           </div>
           <Pagination page={page} count={customers.data.count} next={!!customers.data.next} previous={!!customers.data.previous} onPage={setPage} />
@@ -74,17 +67,17 @@ export function CustomerDetail({ id, operator, csrf, notify }: PanelProps & { id
   const customer = useRemote<Customer>(customerPath(id))
   const params = new URLSearchParams({ status, service_type: type, page: String(page) })
   const services = useRemote<Page<Service>>(customerPath(id) + 'services/?' + params)
-  if (customer.error) return <><a className="back" href="#/">→ بازگشت</a><ErrorState text={customer.error} retry={customer.refresh} /></>
+  if (customer.error) return <><a className="back" href="#/customers"><ArrowRight size={17} /> بازگشت</a><ErrorState text={customer.error} retry={customer.refresh} /></>
   if (!customer.data) return <Loading />
   return <>
-    <a className="back" href="#/">→ بازگشت به فهرست</a>
-    <header className="hero detail-hero"><div><h1>{customer.data.full_name}</h1><p>پرونده مشتری · شناسه {localNumber.format(id)}</p></div>
-      <div className="hero-actions"><a className="button secondary" href={'/legacy/?customer_id=' + id}>نمای PHP</a>
-        {operator && <button className="button primary" onClick={() => setCreate(true)}><span aria-hidden="true">＋</span> افزودن سرویس</button>}</div>
+    <a className="back" href="#/customers"><ArrowRight size={17} /> {operator ? 'بازگشت به مشتریان' : 'بازگشت به پرونده من'}</a>
+    <header className="page-heading detail-heading"><div className="profile-name"><span className="avatar profile-avatar" aria-hidden="true">{customer.data.full_name[0]}</span><div><h1>{customer.data.full_name}</h1><p>پرونده مشتری · شناسه {localNumber.format(id)}</p></div></div>
+      <div className="hero-actions"><a className="button secondary" href={'/legacy/?customer_id=' + id}><CodeXml size={17} /> نمای PHP</a>
+        {operator && <button className="button primary" onClick={() => setCreate(true)}><Plus size={18} /> افزودن سرویس</button>}</div>
     </header>
-    <dl className="contact-strip"><div><dt>ایمیل</dt><dd><bdi>{customer.data.email}</bdi></dd></div><div><dt>شماره تماس</dt><dd><bdi>{customer.data.phone}</bdi></dd></div><div><dt>تاریخ ثبت</dt><dd>{date(customer.data.created_at)}</dd></div></dl>
+    <dl className="contact-strip"><div><dt><Mail size={16} /> ایمیل</dt><dd><bdi>{customer.data.email}</bdi></dd></div><div><dt><Phone size={16} /> شماره تماس</dt><dd><bdi>{customer.data.phone}</bdi></dd></div><div><dt><CalendarDays size={16} /> تاریخ ثبت</dt><dd>{date(customer.data.created_at)}</dd></div></dl>
     <section className="panel">
-      <header className="panel-heading"><h2>سرویس‌های ابری</h2><div className="filters">
+      <header className="panel-heading"><div className="panel-title"><span className="section-icon"><Server size={19} /></span><h2>سرویس‌های ابری</h2></div><div className="filters">
         <select aria-label="وضعیت سرویس" value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option value="">همه وضعیت‌ها</option>{Object.entries(statuses).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select>
         <select aria-label="نوع سرویس" value={type} onChange={event => { setType(event.target.value); setPage(1) }}><option value="">همه نوع‌ها</option>{Object.entries(serviceTypes).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select>
         {(status || type) && <button className="button secondary" onClick={() => { setStatus(''); setType(''); setPage(1) }}>پاک‌کردن</button>}
@@ -128,7 +121,7 @@ function ConfirmStatus({ service, csrf, close, save }: { service: Service; csrf:
     }
   }
   return <Modal title="تغییر وضعیت سرویس" busy={busy} onClose={close}>
-    <p>وضعیت <strong><bdi>{service.name}</bdi></strong> به «{statuses[target]}» تغییر کند؟</p>
+    <p className="confirm-copy">وضعیت <strong><bdi>{service.name}</bdi></strong> به «{statuses[target]}» تغییر کند؟</p>
     {error && <ErrorState text={error} />}
     <div className="form-actions"><button className="button primary" disabled={busy} onClick={update}>{busy ? 'در حال ذخیره…' : 'تأیید تغییر'}</button><button className="button secondary" disabled={busy} onClick={close}>انصراف</button></div>
   </Modal>

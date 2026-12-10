@@ -1,3 +1,4 @@
+import { ArrowLeft, Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { message, request, serviceTypes } from './api'
@@ -8,6 +9,7 @@ import type { Session } from './api'
 export function Login({ session, onLogin }: { session: Session; onLogin: (session: Session) => void }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = Object.fromEntries(new FormData(event.currentTarget))
@@ -22,17 +24,21 @@ export function Login({ session, onLogin }: { session: Session; onLogin: (sessio
     }
   }
   return <main className="login-page">
-    <section className="login-intro">
+    <aside className="login-intro">
       <Brand />
-      <div className="login-copy"><p>مرکز عملیات ابری</p><h1>مشتریان و سرویس‌ها، در یک پنل</h1><p>پرونده مشتریان را ببینید و وضعیت سرویس‌های ابری را مدیریت کنید.</p></div>
-    </section>
+      <div className="infrastructure" aria-hidden="true">
+        <div className="network-orbit orbit-one" /><div className="network-orbit orbit-two" /><div className="network-orbit orbit-three" />
+        <div className="network-core"><span /><span /><span /></div>
+        <i className="network-node node-one" /><i className="network-node node-two" /><i className="network-node node-three" />
+      </div>
+    </aside>
     <section className="login-side">
       <form onSubmit={submit} className="form-stack login-form">
-        <div><h2>ورود به پنل</h2><p>نام کاربری و رمز عبور خود را وارد کنید.</p></div>
+        <div className="login-title"><span className="login-icon"><LockKeyhole size={21} /></span><h1>ورود به پنل</h1><p>با حساب اپراتور یا مشتری وارد شوید.</p></div>
         <label>نام کاربری<input dir="ltr" name="username" autoComplete="username" maxLength={150} required /></label>
-        <label>رمز عبور<input dir="ltr" name="password" type="password" autoComplete="current-password" maxLength={256} required /></label>
+        <label>رمز عبور<span className="password-field"><input dir="ltr" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" maxLength={256} required /><button type="button" className="icon-button password-toggle" aria-label={showPassword ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور'} onClick={() => setShowPassword(previous => !previous)}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
         {error && <ErrorState text={error} />}
-        <button className="button primary" disabled={busy}>{busy ? 'در حال ورود…' : 'ورود'}</button>
+        <button className="button primary login-submit" disabled={busy}>{busy ? 'در حال ورود…' : 'ورود به پنل'} <ArrowLeft size={17} /></button>
       </form>
     </section>
   </main>

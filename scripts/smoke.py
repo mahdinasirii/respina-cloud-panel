@@ -11,7 +11,10 @@ GATEWAY = os.getenv("RESPINA_SMOKE_GATEWAY", "http://gateway")
 HOST = os.getenv("RESPINA_SMOKE_HOST", "localhost")
 ORIGIN = "http://" + HOST
 HEALTH = os.getenv("RESPINA_SMOKE_HEALTH", "http://health:8081")
-PASSWORD = os.environ["DEMO_PASSWORD"]
+DEMO_PASSWORDS = {
+    "demo-operator": os.getenv("DEMO_OPERATOR_PASSWORD") or os.getenv("DEMO_PASSWORD"),
+    "demo-customer": os.getenv("DEMO_CUSTOMER_PASSWORD") or os.getenv("DEMO_PASSWORD"),
+}
 
 
 def check(condition, description):
@@ -44,7 +47,7 @@ class Browser:
 
     def login(self, username):
         self.csrf = self.request("/api/session/")["csrf_token"]
-        session = self.request("/api/session/", "POST", {"username": username, "password": PASSWORD})
+        session = self.request("/api/session/", "POST", {"username": username, "password": DEMO_PASSWORDS[username]})
         self.csrf = session["csrf_token"]
         return session["user"]
 
@@ -60,6 +63,14 @@ def health(path, expected=200):
 
 
 def main():
+    check(all(DEMO_PASSWORDS.values()), "demo credentials configured")
+    if DEMO_PASSWORDS["demo-operator"] != DEMO_PASSWORDS["demo-customer"]:
+        stranger = Browser()
+        stranger.csrf = stranger.request("/api/session/")["csrf_token"]
+        stranger.request("/api/session/", "POST", {
+            "username": "demo-operator", "password": DEMO_PASSWORDS["demo-customer"],
+        }, expected=401)
+        print("PASS: customer password rejected for operator account", flush=True)
     operator = Browser()
     check(operator.login("demo-operator")["operator"], "operator session")
     check(isinstance(operator.request("/api/summary/")["active"], int), "summary returns service counts")
